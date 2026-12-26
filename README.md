@@ -50,34 +50,99 @@ prima rata, quindi le rate 2 e 3 restano interamente dovute
 
 ## Parte A
 
-### A1 — Entità e relazioni
+### A1 — Diagramma entità-relazioni (UML)
 
-- **Pratica**: codice, IBAN virtuale (uno solo per tutta la
-  pratica), destinazione. Raccoglie più partecipanti e riceve i
-  pagamenti; i suoi totali sono la somma di quelli dei partecipanti,
-  mai pagamenti cumulativi per conto di altri.
-- **Partecipante**: appartiene a una pratica; ha più servizi e tre
-  rate. La quota è la somma dei servizi scelti, non un valore salvato.
-- **Servizio**: nome e importo acquistati da un partecipante. È una
-  copia del momento della scelta dal **catalogo servizi** (nome,
-  descrizione, prezzo di listino), così un cambio di listino non
-  riscrive le quote già concordate.
-- **Piano rate**: percentuali e scadenze della pratica (40/30/30 nei
-  dati demo, modificabili alla creazione).
-- **Rata**: numero, scadenza, importo dovuto; appartiene a un
-  partecipante. Pagato e residuo si ricavano dalle imputazioni.
-- **Pagamento**: movimento bancario con id, data, IBAN virtuale,
-  importo e causale; appartiene a una pratica e, quando
-  riconosciuto, a un partecipante.
-- **Imputazione**: collega un pagamento a una rata indicando quanto
-  di quel bonifico copre quella rata; permette l'eccedenza sulle
-  rate successive e il residuo per singola rata.
-- **Utente**: chi usa il gestionale. La consegna non chiede login né
-  permessi, quindi non c'è un portale di accesso: in alto a destra
-  un selettore sceglie tra utente base (sola consultazione) e utente
-  staff (gestione), con controllo anche lato server. In produzione
-  diventerebbe l'entità a cui collegare account, ruoli e tracciamento
-  delle modifiche.
+```mermaid
+erDiagram
+    PRATICA ||--|{ PARTECIPANTE : "raccoglie"
+    PRATICA ||--|{ PIANO_RATE : "definisce"
+    PRATICA ||--o{ PAGAMENTO : "riceve"
+    PARTECIPANTE ||--|{ SERVIZIO : "acquista"
+    PARTECIPANTE ||--|{ RATA : "paga in"
+    PARTECIPANTE |o--o{ PAGAMENTO : "attribuito a"
+    CATALOGO_SERVIZI |o--o{ SERVIZIO : "scelto da"
+    PAGAMENTO ||--o{ IMPUTAZIONE : "ripartito in"
+    RATA ||--o{ IMPUTAZIONE : "coperta da"
+    UTENTE ||..o{ PRATICA : "consulta / gestisce (vista)"
+
+    PRATICA {
+        string codice PK
+        string iban_virtuale UK "uno solo per pratica"
+        string destinazione
+    }
+    PARTECIPANTE {
+        int id PK
+        string pratica_codice FK
+        string nome
+    }
+    CATALOGO_SERVIZI {
+        int id PK
+        string nome UK
+        string descrizione
+        int prezzo_centesimi
+    }
+    SERVIZIO {
+        int id PK
+        int partecipante_id FK
+        int catalogo_id FK "facoltativo"
+        string nome "copia alla scelta"
+        int importo_centesimi "copia alla scelta"
+    }
+    PIANO_RATE {
+        string pratica_codice PK, FK
+        int numero PK
+        int percentuale
+        date scadenza
+    }
+    RATA {
+        int id PK
+        int partecipante_id FK
+        int numero
+        date scadenza
+        int importo_centesimi
+    }
+    PAGAMENTO {
+        string id_movimento PK
+        string pratica_codice FK
+        int partecipante_id FK "null se non attribuito"
+        date data
+        int importo_centesimi
+        string causale
+    }
+    IMPUTAZIONE {
+        string pagamento_id PK, FK
+        int rata_id PK, FK
+        int importo_centesimi
+    }
+    UTENTE {
+        string ruolo "base | staff, senza login"
+    }
+```
+
+Lettura del diagramma, con cardinalità UML (1, 0..1, 1..*, 0..*):
+
+- Una **pratica** (codice, unico IBAN virtuale, destinazione)
+  raccoglie uno o più **partecipanti**, definisce il **piano rate**
+  (percentuali e scadenze, 40/30/30 nei dati demo) e riceve zero o
+  più **pagamenti**; i suoi totali sono la somma di quelli dei
+  partecipanti, mai pagamenti cumulativi per conto di altri.
+- Un **partecipante** acquista uno o più **servizi** e paga in tre
+  **rate** (numero, scadenza, importo dovuto); la quota è la somma
+  dei servizi, non un valore salvato. Ogni servizio è la copia di
+  nome e importo al momento della scelta dal **catalogo servizi**,
+  così un cambio di listino non riscrive le quote già concordate.
+- Un **pagamento** (movimento con id, data, importo, causale)
+  appartiene a una pratica e a zero o un partecipante: se non
+  riconosciuto resta «non attribuito». L'**imputazione** è la classe
+  associativa tra pagamento e rata: indica quanto di quel bonifico
+  copre quella rata e permette eccedenza sulle rate successive e
+  residuo per singola rata.
+- L'**utente** non è un'entità persistente: la consegna non chiede
+  login né permessi, quindi la relazione è tratteggiata. In alto a
+  destra un selettore sceglie tra utente base (sola consultazione) e
+  utente staff (gestione), con controllo anche lato server; in
+  produzione diventerebbe l'entità a cui collegare account, ruoli e
+  tracciamento delle modifiche.
 
 Tutti gli importi sono salvati in centesimi interi per evitare
 errori di arrotondamento. I totali di partecipante e pratica sono
