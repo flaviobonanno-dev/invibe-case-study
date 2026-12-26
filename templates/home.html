@@ -1,27 +1,85 @@
-<!doctype html>
-<html lang="it">
-<head><meta charset="utf-8"><title>Gestionale pratiche</title></head>
-<body>
-  <h1>Gestionale pratiche</h1>
+{% extends "base.html" %}
+{% block contenuto %}
+<h1>Dashboard pratiche</h1>
 
-  <form method="post" action="{{ url_for('importa_demo') }}">
-    <button type="submit">Importa i dati demo (prenotazione e movimenti)</button>
+<div class="griglia">
+  <div class="card"><div>Totale dovuto</div><div class="kpi">{{ totali.dovuto | euro }}</div></div>
+  <div class="card"><div>Totale pagato</div><div class="kpi">{{ totali.pagato | euro }}</div></div>
+  <div class="card"><div>Totale residuo</div><div class="kpi">{{ totali.residuo | euro }}</div></div>
+</div>
+
+<div class="card">
+  <h2>Pratiche</h2>
+  <form method="get" action="{{ url_for('home') }}">
+    <input type="search" name="ricerca" value="{{ ricerca }}"
+           placeholder="Cerca codice o destinazione">
+    <select name="stato">
+      <option value="">Tutti gli stati</option>
+      <option value="da_pagare" {% if stato == 'da_pagare' %}selected{% endif %}>Da pagare</option>
+      <option value="parziale" {% if stato == 'parziale' %}selected{% endif %}>Pagate in parte</option>
+      <option value="saldata" {% if stato == 'saldata' %}selected{% endif %}>Saldate</option>
+    </select>
+    <button type="submit">Filtra</button>
   </form>
 
   {% if pratiche %}
-    <h2>Pratiche</h2>
-    <ul>
-      {% for pratica in pratiche %}
-        <li>
-          <a href="{{ url_for('pratica', codice=pratica.codice) }}">
-            {{ pratica.codice }}
-          </a>
-          — {{ pratica.destinazione }}, IBAN virtuale {{ pratica.iban_virtuale }}
-        </li>
-      {% endfor %}
-    </ul>
+  <table>
+    <tr><th>Codice</th><th>Destinazione</th><th>Partecipanti</th>
+        <th>Dovuto</th><th>Pagato</th><th>Residuo</th><th>Stato</th></tr>
+    {% for pratica in pratiche %}
+    <tr>
+      <td><a href="{{ url_for('pratica', codice=pratica.codice) }}">{{ pratica.codice }}</a></td>
+      <td>{{ pratica.destinazione }}</td>
+      <td>{{ pratica.numero_partecipanti }}</td>
+      <td>{{ pratica.totale_dovuto | euro }}</td>
+      <td>{{ pratica.totale_pagato | euro }}</td>
+      <td>{{ pratica.totale_residuo | euro }}</td>
+      <td><span class="stato">{{ pratica.stato.replace('_', ' ') }}</span></td>
+    </tr>
+    {% endfor %}
+  </table>
   {% else %}
-    <p>Nessuna pratica ancora: importa i dati demo per iniziare.</p>
+  <p>Nessuna pratica con questi criteri. Creane una qui sotto o importa i dati demo.</p>
   {% endif %}
-</body>
-</html>
+</div>
+
+<div class="card">
+  <h2>Nuova pratica</h2>
+  <form method="post" action="{{ url_for('nuova_pratica') }}">
+    <label>Codice pratica <input name="codice" required placeholder="CASE-1002"></label>
+    <label>IBAN virtuale <input name="iban_virtuale" required placeholder="DEMO-IBAN-1002"></label>
+    <label>Destinazione <input name="destinazione" placeholder="Zante"></label>
+
+    <h3>Piano rate (percentuali e scadenze a scelta, totale 100%)</h3>
+    {% for numero, percentuale, scadenza in [(1, 40, '2026-12-15'), (2, 30, '2027-02-15'), (3, 30, '2027-04-15')] %}
+    <div>
+      Rata {{ numero }}:
+      <input type="number" name="percentuale_{{ numero }}" value="{{ percentuale }}" min="0" max="100"> %
+      scadenza <input type="date" name="scadenza_{{ numero }}" value="{{ scadenza }}">
+    </div>
+    {% endfor %}
+
+    <h3>Primo partecipante (facoltativo)</h3>
+    <label>Nome e cognome <input name="partecipante_nome" placeholder="Mario Rossi"></label>
+    {% with suffisso='nuova' %}{% include "_scelta_servizi.html" %}{% endwith %}
+    <p><button type="submit">Crea pratica</button></p>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Importazioni</h2>
+  <form method="post" action="{{ url_for('importa_demo') }}">
+    <button type="submit">Importa i dati demo forniti</button>
+  </form>
+  <form method="post" action="{{ url_for('importa_prenotazione') }}"
+        enctype="multipart/form-data">
+    <label>Prenotazione JSON <input type="file" name="file_json" accept=".json"></label>
+    <button type="submit" class="secondario">Importa prenotazione</button>
+  </form>
+  <form method="post" action="{{ url_for('importa_movimenti') }}"
+        enctype="multipart/form-data">
+    <label>Movimenti bancari CSV <input type="file" name="file_csv" accept=".csv"></label>
+    <button type="submit" class="secondario">Importa movimenti</button>
+  </form>
+</div>
+{% endblock %}

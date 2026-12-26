@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block titolo %}Gestionale pratiche InVibe{% endblock %}</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #f6f7f9; color: #1c2430; }
+  header { background: #123a5f; color: #fff; padding: 14px 24px; display: flex; gap: 24px; align-items: center; }
+  header a { color: #fff; text-decoration: none; font-weight: 600; }
+  header nav a { font-weight: 400; opacity: .9; margin-right: 16px; }
+  main { max-width: 1080px; margin: 24px auto; padding: 0 16px 48px; }
+  .card { background: #fff; border: 1px solid #dde3ea; border-radius: 10px; padding: 18px; margin-bottom: 18px; }
+  .griglia { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+  .kpi { font-size: 28px; font-weight: 700; }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0; }
+  th, td { border: 1px solid #dde3ea; padding: 6px 10px; text-align: left; }
+  th { background: #eef2f7; }
+  label { display: block; margin: 8px 0 4px; font-weight: 600; }
+  input, select { padding: 7px 9px; border: 1px solid #b9c4d0; border-radius: 6px; }
+  button { background: #123a5f; color: #fff; border: 0; border-radius: 6px; padding: 8px 14px; cursor: pointer; }
+  button.secondario { background: #eef2f7; color: #123a5f; }
+  button.pericolo { background: #b3261e; padding: 4px 10px; }
+  .flash-ok { background: #e2f2e4; border: 1px solid #7fb98a; padding: 10px 14px; border-radius: 8px; }
+  .flash-errore { background: #fbe3e1; border: 1px solid #d98a84; padding: 10px 14px; border-radius: 8px; }
+  .servizio { display: flex; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid #eef2f7; }
+  .servizio input[type=number], .servizio input[type=text] { width: 110px; }
+  .stato { padding: 2px 10px; border-radius: 999px; background: #eef2f7; }
+</style>
+</head>
+<body>
+<header>
+  <a href="{{ url_for('home') }}">Gestionale pratiche</a>
+  <nav>
+    <a href="{{ url_for('home') }}">Dashboard</a>
+    <a href="{{ url_for('catalogo') }}">Catalogo servizi</a>
+  </nav>
+</header>
+<main>
+  {% for categoria, messaggio in get_flashed_messages(with_categories=true) %}
+    <p class="flash-{{ categoria }}">{{ messaggio }}</p>
+  {% endfor %}
+  {% block contenuto %}{% endblock %}
+</main>
+</body>
+</html>

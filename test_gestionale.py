@@ -77,5 +77,77 @@ class TestDatiDemo(unittest.TestCase):
         self.assertEqual(len(pratica["movimenti"]), 2)
 
 
+class TestInterattivo(unittest.TestCase):
+    """Le scelte della UI cambiano i risultati: piano rate diverso,
+    servizi aggiunti o tolti dopo un pagamento, bonifico manuale."""
+
+    def setUp(self):
+        self.cartella = tempfile.TemporaryDirectory()
+        self.connessione = database.apri_database(
+            os.path.join(self.cartella.name, "test.db"))
+        # Piano scelto dall'operatore: 50/25/25, non il 40/30/30 demo.
+        database.crea_pratica(
+            self.connessione, "CASE-2000", "DEMO-IBAN-2000", "Creta",
+            [(50, "2027-01-15"), (25, "2027-03-15"), (25, "2027-05-15")])
+        catalogo = {s["nome"]: s
+                    for s in database.leggi_catalogo(self.connessione)}
+        self.catalogo = catalogo
+        pacchetto = catalogo["Pacchetto viaggio"]
+        self.partecipante_id = database.aggiungi_partecipante(
+            self.connessione, "CASE-2000", "Anna Verdi",
+            [(pacchetto["id"], pacchetto["nome"],
+              pacchetto["prezzo_centesimi"])])
+
+    def tearDown(self):
+        self.connessione.close()
+        self.cartella.cleanup()
+
+    def leggi(self):
+        return database.leggi_pratica(
+            self.connessione, "CASE-2000")["partecipanti"][0]
+
+    def test_piano_rate_scelto(self):
+        anna = self.leggi()
+        self.assertEqual(anna["quota"], 35000)
+        self.assertEqual([r["dovuto"] for r in anna["rate"]],
+                         [17500, 8750, 8750])
+
+    def test_aggiungere_servizio_dopo_pagamento_ricalcola(self):
+        database.registra_pagamento(
+            self.connessione, "CASE-2000", self.partecipante_id,
+            "2027-01-10", 17500, "CASE-2000 Anna Verdi")
+        self.assertEqual(self.leggi()["rate"][0]["residuo"], 0)
+
+        navetta = self.catalogo["Navetta aeroporto"]
+        database.aggiungi_servizio(
+            self.connessione, self.partecipante_id, navetta["id"],
+            navetta["nome"], navetta["prezzo_centesimi"])
+        anna = self.leggi()
+        # Quota 450: rate 225/112,50/112,50; i 175 pagati restano
+        # imputati alla prima rata, il cui residuo torna a 50.
+        self.assertEqual(anna["quota"], 45000)
+        self.assertEqual([r["dovuto"] for r in anna["rate"]],
+                         [22500, 11250, 11250])
+        self.assertEqual(anna["pagato"], 17500)
+        self.assertEqual(anna["rate"][0]["residuo"], 5000)
+        self.assertEqual(anna["residuo"], 27500)
+
+    def test_rimuovere_servizio_e_simulazione(self):
+        navetta = self.catalogo["Navetta aeroporto"]
+        database.aggiungi_servizio(
+            self.connessione, self.partecipante_id, navetta["id"],
+            navetta["nome"], navetta["prezzo_centesimi"])
+        servizio_id = self.leggi()["servizi"][-1]["id"]
+        database.rimuovi_servizio(self.connessione, servizio_id)
+        self.assertEqual(self.leggi()["quota"], 35000)
+
+        righe = database.simula_pagamento(
+            self.connessione, self.partecipante_id, 20000)
+        self.assertEqual([r["quota_bonifico"] for r in righe],
+                         [17500, 2500, 0])
+        # La simulazione non salva: il pagato resta zero.
+        self.assertEqual(self.leggi()["pagato"], 0)
+
+
 if __name__ == "__main__":
     unittest.main()

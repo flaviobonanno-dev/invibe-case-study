@@ -6,9 +6,15 @@ paga la propria quota in tre rate; i bonifici in arrivo sull'IBAN
 virtuale della pratica vengono attribuiti al partecipante e imputati
 alle sue rate in ordine di scadenza.
 
-Stack: Python, Flask per le due pagine web, SQLite (libreria
-standard) per i dati. Nessun servizio esterno, solo i dati demo
-forniti.
+È una web app interattiva, non uno script che legge una cartella:
+l'operatore naviga tra dashboard, catalogo servizi e pratiche,
+crea pratiche scegliendo piano rate e partecipanti, compone le
+quote scegliendo i servizi, registra o importa i bonifici e vede
+rate, residui e totali ricalcolarsi a ogni scelta.
+
+Stack: Python, Flask per le pagine web, SQLite (libreria standard)
+per i dati. Nessun servizio esterno; i dati demo forniti si
+importano con un pulsante, ma tutto il resto si crea dalla UI.
 
 ## Avvio
 
@@ -19,10 +25,16 @@ pip install -r requirements.txt
 python3 app.py
 ```
 
-Poi aprire http://127.0.0.1:5000 e premere «Importa i dati demo»:
-vengono letti `data/prenotazione_demo.json` e
-`data/movimenti_bancari_demo.csv` e si apre la schermata della
-pratica CASE-1001. I dati restano nel file `gestionale.db`, quindi
+Poi aprire http://127.0.0.1:5000. Dalla dashboard si possono
+filtrare le pratiche per testo e stato, crearne una nuova
+scegliendo percentuali e scadenze delle rate e i servizi del primo
+partecipante, oppure premere «Importa i dati demo» per caricare
+`data/prenotazione_demo.json` e `data/movimenti_bancari_demo.csv`
+(pratica CASE-1001). Prenotazioni JSON e movimenti CSV si possono
+anche caricare da file. Dal catalogo servizi si gestisce il
+listino; nella pratica si aggiungono partecipanti e servizi, si
+registrano bonifici a mano e si simula l'imputazione di un
+bonifico prima di registrarlo. I dati restano nel file `gestionale.db`, quindi
 sopravvivono a refresh e riavvio. L'importazione si può ripetere:
 pratica e movimenti già presenti non vengono duplicati.
 
@@ -34,10 +46,10 @@ python3 -m unittest
 
 ## Struttura
 
-- `app.py` — avvio e le due pagine: home con importazione, consultazione pratica.
+- `app.py` — avvio e pagine: dashboard, catalogo servizi, pratica interattiva.
 - `gestionale.py` — le regole: conversione in centesimi, calcolo delle rate, imputazione dei bonifici.
-- `database.py` — schema SQLite, importazione di JSON e CSV, lettura della pratica.
-- `templates/` — le due pagine HTML, grafica essenziale.
+- `database.py` — schema SQLite, catalogo, creazione pratiche/partecipanti, ricalcolo di rate e imputazioni a ogni modifica, importazione di JSON e CSV.
+- `templates/` — pagine HTML con layout comune, grafica essenziale.
 - `data/` — i file demo forniti da InVibe.
 - `test_gestionale.py` — test sulle regole e sui risultati attesi.
 
@@ -60,6 +72,15 @@ python3 -m unittest
 - **A4** — Schermata di consultazione con pratica, partecipanti,
   servizi e quote, le tre rate di ciascuno con dovuto/pagato/residuo,
   pagato e residuo per partecipante, movimenti attribuiti e totali.
+- **Interattività** — Oltre alla consultazione: dashboard con
+  ricerca e filtro per stato; creazione pratica con piano rate a
+  scelta (percentuali e scadenze); catalogo servizi con listino
+  modificabile; composizione delle quote scegliendo i servizi (con
+  prezzo correggibile e servizio extra libero); aggiunta/rimozione
+  di servizi anche dopo un pagamento, con ricalcolo di quota, rate
+  e re-imputazione dei pagamenti in ordine di scadenza; bonifici
+  registrati a mano o importati da CSV caricato; simulatore che
+  mostra come si imputerebbe un bonifico senza salvarlo.
 
 ## A1 — Entità e relazioni
 
@@ -67,7 +88,13 @@ python3 -m unittest
   destinazione. Raccoglie più partecipanti e riceve i pagamenti.
 - **Partecipante**: appartiene a una pratica; ha più servizi e tre
   rate. La sua quota è la somma dei servizi, non un valore salvato.
-- **Servizio**: nome e importo; appartiene a un partecipante.
+- **Catalogo servizi**: i servizi scegliibili dalla UI, con
+  descrizione e prezzo di listino.
+- **Servizio**: nome e importo acquistati da un partecipante; è una
+  copia del momento della scelta, così un cambio di listino non
+  riscrive le quote già concordate.
+- **Piano rate**: percentuali e scadenze scelte per la pratica
+  (40/30/30 nei dati demo, ma modificabili alla creazione).
 - **Rata**: numero, scadenza, importo dovuto; appartiene a un
   partecipante. Pagato e residuo si ricavano dalle imputazioni.
 - **Pagamento**: movimento bancario con id, data, importo, causale;
@@ -92,9 +119,9 @@ disallinearsi dai dati di dettaglio.
   numero pratica e nome esatto del partecipante; un movimento non
   riconosciuto resta salvato come «non attribuito» e andrebbe gestito
   a mano da un operatore.
-- Percentuali e scadenze delle rate vengono dal file di prenotazione;
-  non c'è un editor per modificare pratica, servizi o rate dopo
-  l'importazione.
+- Le modifiche ai servizi dopo un pagamento ricalcolano rate e
+  imputazioni, ma non c'è uno storico delle variazioni: in
+  produzione servirebbe tracciare chi ha cambiato cosa e quando.
 - SQLite su file va bene per il prototipo; in produzione passerei a
   un database server (es. PostgreSQL) con backup e accessi controllati.
 - Nessun collegamento reale con la banca: i movimenti arrivano dal CSV.
@@ -120,4 +147,4 @@ automatici sui numeri attesi della consegna e con prove manuali di
 importazione, refresh e riavvio; tra i problemi corretti, la gestione
 degli arrotondamenti in centesimi e la reimportazione senza
 duplicati. Restano i limiti dichiarati sopra: niente login, attribuzione
-solo con causale esatta, nessuna modifica della pratica dopo l'import.
+solo con causale esatta, nessuno storico delle variazioni.

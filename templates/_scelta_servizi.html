@@ -1,0 +1,19 @@
+{# Scelta dei servizi dal catalogo: spunta e, se serve, correggi il prezzo. #}
+{% for servizio in catalogo %}
+  <div class="servizio">
+    <input type="checkbox" id="servizio_{{ servizio.id }}_{{ suffisso }}"
+           name="servizio_{{ servizio.id }}" value="1">
+    <label for="servizio_{{ servizio.id }}_{{ suffisso }}" style="margin:0">
+      {{ servizio.nome }}
+      <small>({{ servizio.descrizione }})</small>
+    </label>
+    <input type="text" name="importo_{{ servizio.id }}"
+           value="{{ '%.2f' % (servizio.prezzo_centesimi / 100) }}"
+           aria-label="Importo {{ servizio.nome }}"> €
+  </div>
+{% endfor %}
+<div class="servizio">
+  <span>Servizio extra:</span>
+  <input type="text" name="servizio_extra_nome" placeholder="Nome">
+  <input type="text" name="servizio_extra_importo" placeholder="0.00"> €
+</div>

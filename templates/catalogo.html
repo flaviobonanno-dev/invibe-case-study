@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block titolo %}Catalogo servizi{% endblock %}
+{% block contenuto %}
+<h1>Catalogo servizi</h1>
+<p>Questi sono i servizi che l'operatore può scegliere quando compone
+la quota di un partecipante. Cambiare un prezzo di listino non
+modifica le quote già composte: ogni acquisto conserva nome e
+importo del momento della scelta.</p>
+
+<div class="card">
+  <table>
+    <tr><th>Servizio</th><th>Descrizione</th><th>Prezzo</th><th></th></tr>
+    {% for servizio in servizi %}
+    <tr>
+      <td>{{ servizio.nome }}</td>
+      <td>{{ servizio.descrizione }}</td>
+      <td>{{ servizio.prezzo_centesimi | euro }}</td>
+      <td>
+        <form method="post"
+              action="{{ url_for('elimina_catalogo', servizio_id=servizio.id) }}">
+          <button type="submit" class="pericolo">Elimina</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+
+<div class="card">
+  <h2>Aggiungi o aggiorna un servizio</h2>
+  <form method="post" action="{{ url_for('salva_catalogo') }}">
+    <label>Servizio esistente da aggiornare (facoltativo)
+      <select name="id">
+        <option value="">— nuovo servizio —</option>
+        {% for servizio in servizi %}
+        <option value="{{ servizio.id }}">{{ servizio.nome }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Nome <input name="nome" required></label>
+    <label>Descrizione <input name="descrizione"></label>
+    <label>Prezzo in euro <input name="prezzo" required placeholder="75.00"></label>
+    <p><button type="submit">Salva nel catalogo</button></p>
+  </form>
+</div>
+{% endblock %}

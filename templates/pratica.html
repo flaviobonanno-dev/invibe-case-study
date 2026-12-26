@@ -1,55 +1,144 @@
-<!doctype html>
-<html lang="it">
-<head><meta charset="utf-8"><title>Pratica {{ pratica.codice }}</title></head>
-<body>
-  <h1>Pratica {{ pratica.codice }}</h1>
-  <p>Destinazione: {{ pratica.destinazione }} —
-     IBAN virtuale: {{ pratica.iban_virtuale }}</p>
+{% extends "base.html" %}
+{% block titolo %}Pratica {{ pratica.codice }}{% endblock %}
+{% block contenuto %}
+<h1>Pratica {{ pratica.codice }} — {{ pratica.destinazione }}</h1>
+<p>IBAN virtuale: {{ pratica.iban_virtuale }} ·
+   Piano rate: {% for percentuale, scadenza in pratica.piano %}
+     {{ percentuale }}% entro {{ scadenza }}{% if not loop.last %}, {% endif %}
+   {% endfor %}</p>
 
-  {% for partecipante in pratica.partecipanti %}
-    <h2>{{ partecipante.nome }}</h2>
-    <ul>
-      {% for servizio in partecipante.servizi %}
-        <li>{{ servizio.nome }}: {{ servizio.importo_centesimi | euro }}</li>
-      {% endfor %}
-    </ul>
-    <p>Quota: <strong>{{ partecipante.quota | euro }}</strong> —
-       pagato: {{ partecipante.pagato | euro }} —
-       residuo: {{ partecipante.residuo | euro }}</p>
+<div class="griglia">
+  <div class="card"><div>Dovuto</div><div class="kpi">{{ pratica.totale_dovuto | euro }}</div></div>
+  <div class="card"><div>Pagato</div><div class="kpi">{{ pratica.totale_pagato | euro }}</div></div>
+  <div class="card"><div>Residuo</div><div class="kpi">{{ pratica.totale_residuo | euro }}</div></div>
+</div>
 
-    <table border="1" cellspacing="0" cellpadding="4">
-      <tr><th>Rata</th><th>Scadenza</th><th>Dovuto</th><th>Pagato</th><th>Residuo</th></tr>
-      {% for rata in partecipante.rate %}
-        <tr>
-          <td>{{ rata.numero }}</td>
-          <td>{{ rata.scadenza }}</td>
-          <td>{{ rata.dovuto | euro }}</td>
-          <td>{{ rata.pagato | euro }}</td>
-          <td>{{ rata.residuo | euro }}</td>
-        </tr>
-      {% endfor %}
-    </table>
-  {% endfor %}
+{% for partecipante in pratica.partecipanti %}
+<div class="card">
+  <h2>{{ partecipante.nome }}</h2>
+  <table>
+    <tr><th>Servizio scelto</th><th>Importo</th><th></th></tr>
+    {% for servizio in partecipante.servizi %}
+    <tr>
+      <td>{{ servizio.nome }}</td>
+      <td>{{ servizio.importo_centesimi | euro }}</td>
+      <td>
+        <form method="post"
+              action="{{ url_for('rimuovi_servizio', codice=pratica.codice, servizio_id=servizio.id) }}">
+          <button type="submit" class="pericolo">Rimuovi</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  <p>Quota: <strong>{{ partecipante.quota | euro }}</strong> —
+     pagato: {{ partecipante.pagato | euro }} —
+     residuo: <strong>{{ partecipante.residuo | euro }}</strong></p>
 
-  <h2>Movimenti attribuiti</h2>
-  <table border="1" cellspacing="0" cellpadding="4">
-    <tr><th>Movimento</th><th>Data</th><th>Partecipante</th><th>Importo</th><th>Causale</th></tr>
-    {% for movimento in pratica.movimenti %}
-      <tr>
-        <td>{{ movimento.id_movimento }}</td>
-        <td>{{ movimento.data }}</td>
-        <td>{{ movimento.partecipante or "non attribuito" }}</td>
-        <td>{{ movimento.importo_centesimi | euro }}</td>
-        <td>{{ movimento.causale }}</td>
-      </tr>
+  <table>
+    <tr><th>Rata</th><th>Scadenza</th><th>Dovuto</th><th>Pagato</th><th>Residuo</th></tr>
+    {% for rata in partecipante.rate %}
+    <tr>
+      <td>{{ rata.numero }}</td><td>{{ rata.scadenza }}</td>
+      <td>{{ rata.dovuto | euro }}</td><td>{{ rata.pagato | euro }}</td>
+      <td>{{ rata.residuo | euro }}</td>
+    </tr>
     {% endfor %}
   </table>
 
-  <h2>Totali pratica</h2>
-  <p>Dovuto: <strong>{{ pratica.totale_dovuto | euro }}</strong> —
-     pagato: {{ pratica.totale_pagato | euro }} —
-     residuo: {{ pratica.totale_residuo | euro }}</p>
+  <details>
+    <summary>Aggiungi servizi a {{ partecipante.nome }}</summary>
+    <form method="post"
+          action="{{ url_for('aggiungi_servizio', codice=pratica.codice, partecipante_id=partecipante.id) }}">
+      {% with suffisso='p' ~ partecipante.id %}{% include "_scelta_servizi.html" %}{% endwith %}
+      <p><button type="submit">Aggiungi e ricalcola</button></p>
+    </form>
+  </details>
+</div>
+{% endfor %}
 
-  <p><a href="{{ url_for('home') }}">Torna alla home</a></p>
-</body>
-</html>
+<div class="card">
+  <h2>Aggiungi partecipante</h2>
+  <form method="post"
+        action="{{ url_for('aggiungi_partecipante', codice=pratica.codice) }}">
+    <label>Nome e cognome <input name="nome" required></label>
+    {% with suffisso='nuovo' %}{% include "_scelta_servizi.html" %}{% endwith %}
+    <p><button type="submit">Aggiungi partecipante</button></p>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Registra un bonifico</h2>
+  <form method="post"
+        action="{{ url_for('registra_pagamento', codice=pratica.codice) }}">
+    <label>Partecipante
+      <select name="partecipante_id">
+        <option value="">— non attribuito —</option>
+        {% for partecipante in pratica.partecipanti %}
+        <option value="{{ partecipante.id }}">{{ partecipante.nome }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Data <input type="date" name="data" required></label>
+    <label>Importo in euro <input name="importo" required placeholder="150.00"></label>
+    <label>Causale <input name="causale" placeholder="{{ pratica.codice }} Nome Cognome"></label>
+    <p><button type="submit">Registra e imputa</button></p>
+  </form>
+
+  <h3>Simula un bonifico (senza salvare)</h3>
+  <form method="get" action="{{ url_for('pratica', codice=pratica.codice) }}">
+    <label>Partecipante
+      <select name="simula_partecipante">
+        {% for partecipante in pratica.partecipanti %}
+        <option value="{{ partecipante.id }}">{{ partecipante.nome }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Importo in euro <input name="simula_importo" placeholder="200.00"></label>
+    <p><button type="submit" class="secondario">Simula imputazione</button></p>
+  </form>
+  {% if simulazione %}
+  <p>Con un bonifico di {{ simulazione.importo | euro }}:</p>
+  <table>
+    <tr><th>Rata</th><th>Scadenza</th><th>Residuo prima</th>
+        <th>Quota del bonifico</th><th>Residuo dopo</th></tr>
+    {% for riga in simulazione.righe %}
+    <tr>
+      <td>{{ riga.numero }}</td><td>{{ riga.scadenza }}</td>
+      <td>{{ riga.residuo_prima | euro }}</td>
+      <td>{{ riga.quota_bonifico | euro }}</td>
+      <td>{{ riga.residuo_dopo | euro }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>Movimenti</h2>
+  <table>
+    <tr><th>Movimento</th><th>Data</th><th>Partecipante</th>
+        <th>Importo</th><th>Causale</th><th></th></tr>
+    {% for movimento in pratica.movimenti %}
+    <tr>
+      <td>{{ movimento.id_movimento }}</td>
+      <td>{{ movimento.data }}</td>
+      <td>{{ movimento.partecipante or "non attribuito" }}</td>
+      <td>{{ movimento.importo_centesimi | euro }}</td>
+      <td>{{ movimento.causale }}</td>
+      <td>
+        <form method="post"
+              action="{{ url_for('elimina_pagamento', codice=pratica.codice, id_movimento=movimento.id_movimento) }}">
+          <button type="submit" class="pericolo">Elimina</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  <form method="post" action="{{ url_for('importa_movimenti') }}"
+        enctype="multipart/form-data">
+    <label>Importa movimenti CSV <input type="file" name="file_csv" accept=".csv"></label>
+    <button type="submit" class="secondario">Importa</button>
+  </form>
+</div>
+{% endblock %}
