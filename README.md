@@ -1,2 +1,123 @@
-# invibe-case-study
-Case study InVibe: mini gestionale pratiche, partecipanti, rate e bonifici (Python, Flask, SQLite)
+# Case study InVibe — mini gestionale pratiche
+
+Prototipo di un gestionale interno per viaggi di gruppo: una pratica
+raccoglie i partecipanti, ogni partecipante ha servizi acquistati e
+paga la propria quota in tre rate; i bonifici in arrivo sull'IBAN
+virtuale della pratica vengono attribuiti al partecipante e imputati
+alle sue rate in ordine di scadenza.
+
+Stack: Python, Flask per le due pagine web, SQLite (libreria
+standard) per i dati. Nessun servizio esterno, solo i dati demo
+forniti.
+
+## Avvio
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python3 app.py
+```
+
+Poi aprire http://127.0.0.1:5000 e premere «Importa i dati demo»:
+vengono letti `data/prenotazione_demo.json` e
+`data/movimenti_bancari_demo.csv` e si apre la schermata della
+pratica CASE-1001. I dati restano nel file `gestionale.db`, quindi
+sopravvivono a refresh e riavvio. L'importazione si può ripetere:
+pratica e movimenti già presenti non vengono duplicati.
+
+Test (numeri attesi della consegna):
+
+```bash
+python3 -m unittest
+```
+
+## Struttura
+
+- `app.py` — avvio e le due pagine: home con importazione, consultazione pratica.
+- `gestionale.py` — le regole: conversione in centesimi, calcolo delle rate, imputazione dei bonifici.
+- `database.py` — schema SQLite, importazione di JSON e CSV, lettura della pratica.
+- `templates/` — le due pagine HTML, grafica essenziale.
+- `data/` — i file demo forniti da InVibe.
+- `test_gestionale.py` — test sulle regole e sui risultati attesi.
+
+## Funzionalità completate (Parte A)
+
+- **A2** — Importazione del JSON: pratica con codice e unico IBAN
+  virtuale, partecipanti collegati ai servizi. Quota = somma dei
+  servizi (Mario 450 €, Giulia 350 €). Rate 40/30/30 con le scadenze
+  del file (15/12/2026, 15/02/2027, 15/04/2027): prima e seconda
+  arrotondate al centesimo, terza come differenza, così la somma
+  delle rate è sempre la quota. Totali pratica sempre come somma dei
+  valori individuali (dovuto 800 €).
+- **A3** — Importazione del CSV movimenti: l'IBAN virtuale individua
+  la pratica, numero pratica e nome in causale individuano il
+  partecipante. Ogni bonifico è imputato alle rate in ordine di
+  scadenza, con l'eccedenza sulla rata successiva. Risultato demo:
+  Mario pagato 150 €, residuo 300 € (prima rata residuo 30 €);
+  Giulia pagato 100 €, residuo 250 € (prima rata residuo 40 €);
+  pratica pagato 250 €, residuo 550 €.
+- **A4** — Schermata di consultazione con pratica, partecipanti,
+  servizi e quote, le tre rate di ciascuno con dovuto/pagato/residuo,
+  pagato e residuo per partecipante, movimenti attribuiti e totali.
+
+## A1 — Entità e relazioni
+
+- **Pratica**: codice, IBAN virtuale (uno solo per pratica),
+  destinazione. Raccoglie più partecipanti e riceve i pagamenti.
+- **Partecipante**: appartiene a una pratica; ha più servizi e tre
+  rate. La sua quota è la somma dei servizi, non un valore salvato.
+- **Servizio**: nome e importo; appartiene a un partecipante.
+- **Rata**: numero, scadenza, importo dovuto; appartiene a un
+  partecipante. Pagato e residuo si ricavano dalle imputazioni.
+- **Pagamento**: movimento bancario con id, data, importo, causale;
+  appartiene a una pratica e, quando riconosciuto, a un partecipante.
+- **Imputazione**: collega un pagamento a una rata indicando quanto
+  di quel bonifico copre quella rata; è ciò che permette
+  l'eccedenza sulle rate successive e il residuo per singola rata.
+- **Utente**: chi usa il gestionale internamente (operatore InVibe).
+  Nel prototipo non è implementato, perché la consegna non chiede
+  login né permessi; in produzione sarebbe l'entità a cui collegare
+  accessi e tracciamento delle modifiche.
+
+Tutti gli importi sono salvati in centesimi interi per evitare
+errori di arrotondamento. I totali (partecipante e pratica) sono
+sempre calcolati per somma, mai salvati: così non possono
+disallinearsi dai dati di dettaglio.
+
+### Semplificazioni e limiti
+
+- Niente login, permessi o ruoli (non richiesti dalla consegna).
+- L'attribuzione del bonifico si basa su IBAN virtuale e causale con
+  numero pratica e nome esatto del partecipante; un movimento non
+  riconosciuto resta salvato come «non attribuito» e andrebbe gestito
+  a mano da un operatore.
+- Percentuali e scadenze delle rate vengono dal file di prenotazione;
+  non c'è un editor per modificare pratica, servizi o rate dopo
+  l'importazione.
+- SQLite su file va bene per il prototipo; in produzione passerei a
+  un database server (es. PostgreSQL) con backup e accessi controllati.
+- Nessun collegamento reale con la banca: i movimenti arrivano dal CSV.
+
+## Parte B — Rischi principali
+
+| Rischio | Conseguenza concreta | Probabilità | Impatto | Contromisura |
+|---|---|---|---|---|
+| Bonifico attribuito al partecipante sbagliato o importato due volte (causale ambigua, omonimi, file ricaricato) | Un partecipante risulta pagato e un altro moroso; solleciti ingiustificati e contestazioni | Media | Alto | Id movimento univoco e importazione idempotente; attribuzione automatica solo con corrispondenza certa, gli altri movimenti in una coda di verifica manuale; IBAN virtuale per pratica e causale guidata |
+| Accesso non autorizzato ai dati dei partecipanti (nomi, quote, pagamenti) | Violazione della privacy, obblighi GDPR e danno di reputazione | Media | Alto | Login con ruoli e permessi minimi, connessioni cifrate, database non esposto, backup cifrati, log degli accessi, raccolta dei soli dati necessari |
+| Modifica di servizi o quota dopo l'inizio dei pagamenti | Rate già pagate non tornano più con la nuova quota; residui incoerenti e rimborsi da gestire a mano | Alta | Medio | Bloccare le modifiche a pagamenti iniziati oppure gestirle come variazioni tracciate che ricalcolano solo le rate non ancora pagate, con storico di chi ha cambiato cosa |
+| Perdita o corruzione del database | Impossibile ricostruire chi ha pagato cosa proprio a ridosso della partenza | Bassa | Alto | Backup automatici e verificati, movimenti bancari conservati come fonte originale da cui reimportare, ambiente di produzione con database gestito |
+| Errori di arrotondamento o di calcolo sulle rate | Differenze di centesimi tra quota e somma rate, residui che non si chiudono mai | Media | Basso | Importi in centesimi interi, ultima rata come differenza, totali sempre per somma e test automatici sui casi limite |
+
+## Nota sull'uso dell'AI
+
+Ho usato un assistente AI (Muse) come pair programmer: ho definito io
+requisiti, modello dati e regole (quota come somma dei servizi, rate
+40/30/30 con ultima rata a differenza, imputazione in ordine di
+scadenza), e l'assistente ha generato una prima versione del codice
+che ho rivisto e semplificato. Ho verificato il risultato con test
+automatici sui numeri attesi della consegna e con prove manuali di
+importazione, refresh e riavvio; tra i problemi corretti, la gestione
+degli arrotondamenti in centesimi e la reimportazione senza
+duplicati. Restano i limiti dichiarati sopra: niente login, attribuzione
+solo con causale esatta, nessuna modifica della pratica dopo l'import.

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="it">
+<head><meta charset="utf-8"><title>Gestionale pratiche</title></head>
+<body>
+  <h1>Gestionale pratiche</h1>
+
+  <form method="post" action="{{ url_for('importa_demo') }}">
+    <button type="submit">Importa i dati demo (prenotazione e movimenti)</button>
+  </form>
+
+  {% if pratiche %}
+    <h2>Pratiche</h2>
+    <ul>
+      {% for pratica in pratiche %}
+        <li>
+          <a href="{{ url_for('pratica', codice=pratica.codice) }}">
+            {{ pratica.codice }}
+          </a>
+          — {{ pratica.destinazione }}, IBAN virtuale {{ pratica.iban_virtuale }}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>Nessuna pratica ancora: importa i dati demo per iniziare.</p>
+  {% endif %}
+</body>
+</html>

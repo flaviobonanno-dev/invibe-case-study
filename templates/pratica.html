@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="it">
+<head><meta charset="utf-8"><title>Pratica {{ pratica.codice }}</title></head>
+<body>
+  <h1>Pratica {{ pratica.codice }}</h1>
+  <p>Destinazione: {{ pratica.destinazione }} —
+     IBAN virtuale: {{ pratica.iban_virtuale }}</p>
+
+  {% for partecipante in pratica.partecipanti %}
+    <h2>{{ partecipante.nome }}</h2>
+    <ul>
+      {% for servizio in partecipante.servizi %}
+        <li>{{ servizio.nome }}: {{ servizio.importo_centesimi | euro }}</li>
+      {% endfor %}
+    </ul>
+    <p>Quota: <strong>{{ partecipante.quota | euro }}</strong> —
+       pagato: {{ partecipante.pagato | euro }} —
+       residuo: {{ partecipante.residuo | euro }}</p>
+
+    <table border="1" cellspacing="0" cellpadding="4">
+      <tr><th>Rata</th><th>Scadenza</th><th>Dovuto</th><th>Pagato</th><th>Residuo</th></tr>
+      {% for rata in partecipante.rate %}
+        <tr>
+          <td>{{ rata.numero }}</td>
+          <td>{{ rata.scadenza }}</td>
+          <td>{{ rata.dovuto | euro }}</td>
+          <td>{{ rata.pagato | euro }}</td>
+          <td>{{ rata.residuo | euro }}</td>
+        </tr>
+      {% endfor %}
+    </table>
+  {% endfor %}
+
+  <h2>Movimenti attribuiti</h2>
+  <table border="1" cellspacing="0" cellpadding="4">
+    <tr><th>Movimento</th><th>Data</th><th>Partecipante</th><th>Importo</th><th>Causale</th></tr>
+    {% for movimento in pratica.movimenti %}
+      <tr>
+        <td>{{ movimento.id_movimento }}</td>
+        <td>{{ movimento.data }}</td>
+        <td>{{ movimento.partecipante or "non attribuito" }}</td>
+        <td>{{ movimento.importo_centesimi | euro }}</td>
+        <td>{{ movimento.causale }}</td>
+      </tr>
+    {% endfor %}
+  </table>
+
+  <h2>Totali pratica</h2>
+  <p>Dovuto: <strong>{{ pratica.totale_dovuto | euro }}</strong> —
+     pagato: {{ pratica.totale_pagato | euro }} —
+     residuo: {{ pratica.totale_residuo | euro }}</p>
+
+  <p><a href="{{ url_for('home') }}">Torna alla home</a></p>
+</body>
+</html>
