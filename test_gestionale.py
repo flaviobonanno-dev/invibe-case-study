@@ -1,6 +1,6 @@
 """Test sui numeri attesi dalla consegna, con i dati demo forniti.
 
-Si eseguono con: python3 -m unittest
+Si eseguono con: python3 -m unittest -v
 """
 
 import os

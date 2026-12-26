@@ -35,7 +35,7 @@ automaticamente al primo avvio: non serve uno script di
 inizializzazione separato.
 
 Risultati attesi con i dati demo, verificati dai test
-(`python3 -m unittest`):
+(`python3 -m unittest -v`):
 
 | | Quota | Rate 40/30/30 | Pagato | Residuo |
 |---|---|---|---|---|
