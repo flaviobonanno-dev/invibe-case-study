@@ -7,6 +7,7 @@
 <style>
   body { font-family: system-ui, sans-serif; margin: 0; background: #f6f7f9; color: #1c2430; }
   header { background: #123a5f; color: #fff; padding: 14px 24px; display: flex; gap: 24px; align-items: center; }
+  header .ruolo { margin-left: auto; display: flex; gap: 8px; align-items: center; }
   header a { color: #fff; text-decoration: none; font-weight: 600; }
   header nav a { font-weight: 400; opacity: .9; margin-right: 16px; }
   main { max-width: 1080px; margin: 24px auto; padding: 0 16px 48px; }
@@ -35,6 +36,13 @@
     <a href="{{ url_for('home') }}">Dashboard</a>
     <a href="{{ url_for('catalogo') }}">Catalogo servizi</a>
   </nav>
+  <form class="ruolo" method="post" action="{{ url_for('cambia_ruolo') }}">
+    <label for="ruolo" style="margin:0">Utente</label>
+    <select id="ruolo" name="ruolo" onchange="this.form.submit()">
+      <option value="base" {% if ruolo == 'base' %}selected{% endif %}>Base</option>
+      <option value="staff" {% if ruolo == 'staff' %}selected{% endif %}>Staff</option>
+    </select>
+  </form>
 </header>
 <main>
   {% for categoria, messaggio in get_flashed_messages(with_categories=true) %}

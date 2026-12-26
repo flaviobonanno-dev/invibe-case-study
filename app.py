@@ -13,7 +13,7 @@ import sqlite3
 import tempfile
 
 from flask import (Flask, abort, flash, redirect, render_template,
-                   request, url_for)
+                   request, session, url_for)
 
 import database
 from gestionale import euro_in_centesimi, formatta_euro
@@ -31,6 +31,35 @@ app.jinja_env.filters["euro"] = formatta_euro
 
 def apri():
     return database.apri_database(PERCORSO_DB)
+
+
+# Ruoli senza portale di accesso, come chiede la consegna (niente
+# login): un selettore in alto a destra sceglie tra utente base
+# (sola consultazione) e utente staff (gestione completa). La
+# distinzione è applicata anche lato server, non solo nascosta
+# nella pagina: le azioni di gestione rifiutano l'utente base.
+RUOLI = ("base", "staff")
+
+
+@app.context_processor
+def inietta_ruolo():
+    return {"ruolo": session.get("ruolo", "staff")}
+
+
+@app.route("/ruolo", methods=["POST"])
+def cambia_ruolo():
+    ruolo = request.form.get("ruolo", "staff")
+    session["ruolo"] = ruolo if ruolo in RUOLI else "staff"
+    return redirect(request.referrer or url_for("home"))
+
+
+@app.before_request
+def solo_staff_puo_modificare():
+    if request.method == "POST" and request.endpoint != "cambia_ruolo":
+        if session.get("ruolo", "staff") != "staff":
+            flash("Vista utente base: sola consultazione, "
+                  "le modifiche sono riservate allo staff.", "errore")
+            return redirect(request.referrer or url_for("home"))
 
 
 def servizi_scelti_dal_form(connessione):

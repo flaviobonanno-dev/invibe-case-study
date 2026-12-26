@@ -72,6 +72,13 @@ python3 -m unittest
 - **A4** — Schermata di consultazione con pratica, partecipanti,
   servizi e quote, le tre rate di ciascuno con dovuto/pagato/residuo,
   pagato e residuo per partecipante, movimenti attribuiti e totali.
+- **Ruoli senza login** — La consegna non chiede un portale di
+  accesso: in alto a destra un selettore sceglie tra utente base e
+  utente staff. L'utente base consulta dashboard, catalogo, quote,
+  rate, residui e simulatore; creazione pratiche, importazioni,
+  modifiche a servizi e listino e registrazione bonifici sono
+  riservati allo staff, con controllo anche lato server (le azioni
+  di gestione rifiutano l'utente base, non sono solo nascoste).
 - **Interattività** — Oltre alla consultazione: dashboard con
   ricerca e filtro per stato; creazione pratica con piano rate a
   scelta (percentuali e scadenze); catalogo servizi con listino
@@ -114,7 +121,9 @@ disallinearsi dai dati di dettaglio.
 
 ### Semplificazioni e limiti
 
-- Niente login, permessi o ruoli (non richiesti dalla consegna).
+- Niente login (non richiesto dalla consegna): la distinzione
+  base/staff è un selettore di vista, non un'autenticazione; in
+  produzione andrebbe sostituita da account veri con permessi.
 - L'attribuzione del bonifico si basa su IBAN virtuale e causale con
   numero pratica e nome esatto del partecipante; un movimento non
   riconosciuto resta salvato come «non attribuito» e andrebbe gestito

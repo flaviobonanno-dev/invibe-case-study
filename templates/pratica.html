@@ -17,17 +17,19 @@
 <div class="card">
   <h2>{{ partecipante.nome }}</h2>
   <table>
-    <tr><th>Servizio scelto</th><th>Importo</th><th></th></tr>
+    <tr><th>Servizio scelto</th><th>Importo</th>{% if ruolo == 'staff' %}<th></th>{% endif %}</tr>
     {% for servizio in partecipante.servizi %}
     <tr>
       <td>{{ servizio.nome }}</td>
       <td>{{ servizio.importo_centesimi | euro }}</td>
+{% if ruolo == 'staff' %}
       <td>
         <form method="post"
               action="{{ url_for('rimuovi_servizio', codice=pratica.codice, servizio_id=servizio.id) }}">
           <button type="submit" class="pericolo">Rimuovi</button>
         </form>
       </td>
+{% endif %}
     </tr>
     {% endfor %}
   </table>
@@ -46,6 +48,7 @@
     {% endfor %}
   </table>
 
+{% if ruolo == 'staff' %}
   <details>
     <summary>Aggiungi servizi a {{ partecipante.nome }}</summary>
     <form method="post"
@@ -54,9 +57,11 @@
       <p><button type="submit">Aggiungi e ricalcola</button></p>
     </form>
   </details>
+{% endif %}
 </div>
 {% endfor %}
 
+{% if ruolo == 'staff' %}
 <div class="card">
   <h2>Aggiungi partecipante</h2>
   <form method="post"
@@ -67,8 +72,10 @@
   </form>
 </div>
 
+{% endif %}
 <div class="card">
   <h2>Registra un bonifico</h2>
+{% if ruolo == 'staff' %}
   <form method="post"
         action="{{ url_for('registra_pagamento', codice=pratica.codice) }}">
     <label>Partecipante
@@ -84,6 +91,7 @@
     <label>Causale <input name="causale" placeholder="{{ pratica.codice }} Nome Cognome"></label>
     <p><button type="submit">Registra e imputa</button></p>
   </form>
+{% endif %}
 
   <h3>Simula un bonifico (senza salvare)</h3>
   <form method="get" action="{{ url_for('pratica', codice=pratica.codice) }}">
@@ -118,7 +126,7 @@
   <h2>Movimenti</h2>
   <table>
     <tr><th>Movimento</th><th>Data</th><th>Partecipante</th>
-        <th>Importo</th><th>Causale</th><th></th></tr>
+        <th>Importo</th><th>Causale</th>{% if ruolo == 'staff' %}<th></th>{% endif %}</tr>
     {% for movimento in pratica.movimenti %}
     <tr>
       <td>{{ movimento.id_movimento }}</td>
@@ -126,19 +134,23 @@
       <td>{{ movimento.partecipante or "non attribuito" }}</td>
       <td>{{ movimento.importo_centesimi | euro }}</td>
       <td>{{ movimento.causale }}</td>
+{% if ruolo == 'staff' %}
       <td>
         <form method="post"
               action="{{ url_for('elimina_pagamento', codice=pratica.codice, id_movimento=movimento.id_movimento) }}">
           <button type="submit" class="pericolo">Elimina</button>
         </form>
       </td>
+{% endif %}
     </tr>
     {% endfor %}
   </table>
+{% if ruolo == 'staff' %}
   <form method="post" action="{{ url_for('importa_movimenti') }}"
         enctype="multipart/form-data">
     <label>Importa movimenti CSV <input type="file" name="file_csv" accept=".csv"></label>
     <button type="submit" class="secondario">Importa</button>
   </form>
+{% endif %}
 </div>
 {% endblock %}

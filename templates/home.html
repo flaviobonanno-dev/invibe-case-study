@@ -43,6 +43,7 @@
   {% endif %}
 </div>
 
+{% if ruolo == 'staff' %}
 <div class="card">
   <h2>Nuova pratica</h2>
   <form method="post" action="{{ url_for('nuova_pratica') }}">
@@ -82,4 +83,6 @@
     <button type="submit" class="secondario">Importa movimenti</button>
   </form>
 </div>
+{% endif %}
+{% if ruolo == 'base' %}<p>Vista utente base: puoi consultare pratiche, quote, rate e catalogo; creazione, importazioni e modifiche sono riservate allo staff.</p>{% endif %}
 {% endblock %}
