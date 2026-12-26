@@ -64,6 +64,23 @@ class TestDatiDemo(unittest.TestCase):
         self.assertEqual((giulia["pagato"], giulia["residuo"]), (10000, 25000))
         self.assertEqual(giulia["rate"][0]["residuo"], 4000)
 
+    def test_riepilogo_numeri_attesi(self):
+        # Stampa la tabella del README, cosi l'output dei test
+        # mostra gli stessi numeri che dichiara la consegna.
+        print("\nRisultati con i dati demo (pratica CASE-1001):")
+        for partecipante in self.pratica["partecipanti"]:
+            rate = " / ".join(
+                f"{r['dovuto'] / 100:.0f}" for r in partecipante["rate"])
+            print(f"  {partecipante['nome']}: quota "
+                  f"{partecipante['quota'] / 100:.0f} EUR, rate {rate} EUR, "
+                  f"pagato {partecipante['pagato'] / 100:.0f} EUR, "
+                  f"residuo {partecipante['residuo'] / 100:.0f} EUR "
+                  f"(rata 1 residuo "
+                  f"{partecipante['rate'][0]['residuo'] / 100:.0f} EUR)")
+        print(f"  Pratica: dovuto {self.pratica['totale_dovuto'] / 100:.0f} EUR, "
+              f"pagato {self.pratica['totale_pagato'] / 100:.0f} EUR, "
+              f"residuo {self.pratica['totale_residuo'] / 100:.0f} EUR")
+
     def test_totali_pratica(self):
         self.assertEqual(self.pratica["totale_dovuto"], 80000)
         self.assertEqual(self.pratica["totale_pagato"], 25000)
